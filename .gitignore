@@ -1,0 +1,22 @@
+# Secrets & environment
+.env
+.env.local
+.env.*.local
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db

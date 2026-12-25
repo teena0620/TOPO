@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: topo
+      POSTGRES_USER: topo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docs/database_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U topo -d topo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql://topo:${POSTGRES_PASSWORD:-change_me_in_prod}@db:5432/topo
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set a strong random JWT_SECRET_KEY in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8000}
+      ENABLE_LIVE_STATUS_PROBES: ${ENABLE_LIVE_STATUS_PROBES:-false}
+      ENABLE_EXTERNAL_GEOCODING: ${ENABLE_EXTERNAL_GEOCODING:-false}
+      ENABLE_EXTERNAL_ROUTING: ${ENABLE_EXTERNAL_ROUTING:-false}
+      ENABLE_LIVE_TRAFFIC_API: ${ENABLE_LIVE_TRAFFIC_API:-false}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      MAPPLS_API_KEY: ${MAPPLS_API_KEY:-}
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
+      HERE_API_KEY: ${HERE_API_KEY:-}
+      OLA_API_KEY: ${OLA_API_KEY:-}
+      UBER_SERVER_TOKEN: ${UBER_SERVER_TOKEN:-}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

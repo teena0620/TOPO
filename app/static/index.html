@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOPO — Smart Multi-Modal Commuting Across MMR</title>
+  <meta name="description" content="Compare Mumbai local trains, metro, BEST buses, auto-rickshaws, Kaali-Peeli taxis and cabs with transparent INR fares and zero fabricated schedules." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- NAVIGATION -->
+  <header class="site-header" id="top">
+    <div class="container nav-wrap">
+      <a class="brand" href="#top" aria-label="TOPO Home">
+        <svg class="brand-mark" width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#17213B"/>
+          <path d="M9 27C12 13 18 13 20 20C22 27 28 27 31 13" stroke="#80C9ED" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="9.5" cy="26.5" r="3.4" fill="#F45CA5"/>
+          <circle cx="20" cy="20" r="3" fill="#83C98A"/>
+          <circle cx="30.5" cy="13.5" r="3.4" fill="#9565E8"/>
+        </svg>
+        <span class="brand-text">TOPO</span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Primary Navigation">
+        <a href="#explore">Explore</a>
+        <a href="#map-section">Map</a>
+        <a href="#compare-section">Compare Routes</a>
+        <a href="#dashboard-section">Dashboard</a>
+        <a href="#about">About</a>
+        <a href="/docs" target="_blank" rel="noopener" class="nav-subtle">API</a>
+        <button type="button" class="btn btn-navy btn-sm" id="btn-open-login">Login</button>
+      </nav>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        id="menu-toggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="main-nav"
+      >
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <svg class="doodle doodle-star-pink" width="46" height="46" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+        <path d="M23 3L27.5 18.5L43 23L27.5 27.5L23 43L18.5 27.5L3 23L18.5 18.5L23 3Z" fill="#F45CA5" stroke="#17213B" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <svg class="doodle doodle-squiggle" width="120" height="36" viewBox="0 0 120 36" fill="none" aria-hidden="true">
+        <path d="M4 24C16 4 28 32 42 14C56 -4 68 34 82 16C96 -2 106 24 116 14" stroke="#9565E8" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Mumbai Metropolitan Region · All costs in INR
+          </span>
+          <h1 id="hero-heading">
+            Mumbai moves fast.<br />
+            Your journey should move <span class="highlight-mark">smarter.</span>
+          </h1>
+          <p class="hero-sub">
+            Compare local trains, metro, BEST buses, autos and cabs to find the best way across Mumbai.
+          </p>
+
+          <!-- SEARCH CARD -->
+          <form class="search-card" id="hero-search-form" aria-label="Search Mumbai routes">
+            <div class="search-row">
+              <div class="input-group autocomplete-wrap">
+                <label for="from-location">From location</label>
+                <input
+                  id="from-location"
+                  name="from"
+                  type="text"
+                  value="Andheri"
+                  placeholder="Try VT, Dadar East, IIT-B..."
+                  autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="from-suggestions"
+                  required
+                />
+                <ul class="suggestions-list" id="from-suggestions" role="listbox" hidden></ul>
+              </div>
+
+              <button type="button" class="swap-btn" id="btn-swap-locations" aria-label="Swap origin and destination" title="Swap locations">
+                ⇄
+              </button>
+
+              <div class="input-group autocomplete-wrap">
+                <label for="to-location">To destination</label>
+                <input
+                  id="to-location"
+                  name="to"
+                  type="text"
+                  value="CSMT"
+                  placeholder="Try CBD Belapur, BKC, KEM..."
+                  autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="to-suggestions"
+                  required
+                />
+                <ul class="suggestions-list" id="to-suggestions" role="listbox" hidden></ul>
+              </div>
+            </div>
+
+            <div class="search-row search-row-bottom">
+              <div class="input-group">
+                <label for="travel-date">Date</label>
+                <input id="travel-date" name="date" type="date" required />
+              </div>
+              <div class="input-group">
+                <label for="departure-time">Departure time</label>
+                <input id="departure-time" name="time" type="time" value="09:00" required />
+              </div>
+              <button type="submit" class="btn btn-pink btn-find">
+                Find best route <span aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <div class="quick-chips" aria-label="Popular Mumbai locations">
+              <span class="chips-label">Popular:</span>
+              <div id="popular-location-chips" class="chips-list"></div>
+            </div>
+
+            <div class="share-row">
+              <button type="button" class="btn-chip" id="btn-share-route">Share Route ↗</button>
+              <span id="share-feedback" class="muted" style="font-size:0.78rem;"></span>
+              <span class="muted" style="font-size:0.76rem;margin-left:auto;">No registration needed to search routes</span>
+            </div>
+          </form>
+
+          <p class="hero-honesty-note">
+            <strong>Honest data promise:</strong> Live MMRTA &amp; BEST fares come from official notifications. Unconnected train timetables &amp; cab surge quotes stay marked <em>Feed / API Required</em> — never fabricated.
+          </p>
+        </div>
+
+        <!-- HERO VISUAL COLLAGE -->
+        <div class="hero-visual" aria-label="Mumbai transit visual collage">
+          <div class="collage-card collage-main">
+            <img src="/static/images/hero-mumbai.jpg" alt="Modern Mumbai metro and sunlit urban street framed with playful colorful route doodles" />
+            <div class="floating-pill pill-top">
+              <span class="pill-dot" style="background:#83C98A"></span>
+              12 MMR Hubs Ready
+            </div>
+            <div class="floating-pill pill-bottom">
+              <span class="pill-dot" style="background:#F45CA5"></span>
+              Auto · Taxi · BEST · Rail · Metro
+            </div>
+          </div>
+
+          <svg class="doodle doodle-pin-blue" width="54" height="54" viewBox="0 0 54 54" fill="none" aria-hidden="true">
+            <circle cx="27" cy="27" r="24" fill="#80C9ED" stroke="#17213B" stroke-width="2.5"/>
+            <path d="M27 14C21.5 14 17 18.4 17 23.8C17 31.2 27 40 27 40C27 40 37 31.2 37 23.8C37 18.4 32.5 14 27 14Z" fill="#F7F5F0" stroke="#17213B" stroke-width="2.2"/>
+            <circle cx="27" cy="23.5" r="3.6" fill="#F45CA5" stroke="#17213B" stroke-width="1.8"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTELLIGENT RECOMMENDATION ENGINE ("SMART PICKS") -->
+    <section class="section smart-picks-section" id="smart-picks" aria-labelledby="smart-picks-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker kicker-pink">Intelligent Engine</span>
+            <h2 id="smart-picks-heading">Smart Picks for your journey</h2>
+            <p class="section-sub">Five tailored recommendations with Comfort (0–10), Reliability (0–10), Overall (0–100), explanations, data sources &amp; confidence levels.</p>
+          </div>
+          <span class="badge badge-navy" id="rec-period-badge">Loading period…</span>
+        </div>
+
+        <form class="prefs-card" id="prefs-form" aria-label="Customize recommendation preferences">
+          <div class="slider-group">
+            <label for="pref-cost">Cost <strong id="val-cost">25%</strong></label>
+            <input id="pref-cost" type="range" min="0" max="100" value="25" />
+          </div>
+          <div class="slider-group">
+            <label for="pref-speed">Speed <strong id="val-speed">25%</strong></label>
+            <input id="pref-speed" type="range" min="0" max="100" value="25" />
+          </div>
+          <div class="slider-group">
+            <label for="pref-comfort">Comfort <strong id="val-comfort">25%</strong></label>
+            <input id="pref-comfort" type="range" min="0" max="100" value="25" />
+          </div>
+          <div class="slider-group">
+            <label for="pref-reliability">Reliability <strong id="val-reliability">25%</strong></label>
+            <input id="pref-reliability" type="range" min="0" max="100" value="25" />
+          </div>
+          <div class="prefs-checks">
+            <label><input type="checkbox" id="pref-avoid-transfers" /> Avoid transfers</label>
+            <label><input type="checkbox" id="pref-ac" /> Prefer AC</label>
+          </div>
+          <button type="submit" class="btn btn-purple btn-sm">Update Smart Picks</button>
+        </form>
+
+        <div id="rec-summary-banner" class="banner-stack" aria-live="polite"></div>
+        <div id="rec-categories-grid" class="rec-grid"></div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE MMR TRANSPORTATION MAP + JOURNEY TIMELINE -->
+    <section class="section map-section" id="map-section" aria-labelledby="map-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker kicker-blue">Interactive MMR Map</span>
+            <h2 id="map-heading">Explore Mumbai, Navi Mumbai &amp; Thane</h2>
+            <p class="section-sub">Toggle railway corridors, operational Metro lines, interchanges, bus stops, and alternative routes. Click any timeline step to zoom into that leg.</p>
+          </div>
+          <div class="region-pills" role="group" aria-label="Focus map region">
+            <button type="button" class="region-pill" data-map-region="mmr">Wider MMR</button>
+            <button type="button" class="region-pill" data-map-region="mumbai">Mumbai</button>
+            <button type="button" class="region-pill" data-map-region="navi_mumbai">Navi Mumbai</button>
+            <button type="button" class="region-pill" data-map-region="thane">Thane</button>
+          </div>
+        </div>
+
+        <div class="map-controls">
+          <div class="layer-toggles" role="group" aria-label="Map layers">
+            <button type="button" class="layer-chip active" data-map-layer="rail" aria-pressed="true">🚆 Rail Corridors</button>
+            <button type="button" class="layer-chip active" data-map-layer="metro" aria-pressed="true">🚇 Metro Lines</button>
+            <button type="button" class="layer-chip active" data-map-layer="interchanges" aria-pressed="true">⇄ Interchanges</button>
+            <button type="button" class="layer-chip active" data-map-layer="bus" aria-pressed="true">🚌 Bus Stops &amp; Routes</button>
+            <button type="button" class="layer-chip active" data-map-layer="alternatives" aria-pressed="true">Alt Routes</button>
+          </div>
+          <span class="map-bus-note" id="map-bus-status">Loading verified layers…</span>
+        </div>
+
+        <div id="map-route-pills" class="map-route-pills" aria-label="Select route to highlight on map"></div>
+
+        <div class="map-layout">
+          <div class="map-frame">
+            <div id="mmr-map" role="application" aria-label="Interactive Mumbai Metropolitan Region transit map"></div>
+            <div class="map-legend">
+              <span><i class="lg-line" style="background:#2563EB"></i> WR</span>
+              <span><i class="lg-line" style="background:#DC2626"></i> CR</span>
+              <span><i class="lg-line" style="background:#0D9488"></i> Harbour</span>
+              <span><i class="lg-line" style="background:#7C3AED"></i> Trans-Harbour</span>
+              <span><i class="lg-line" style="background:#06B6D4"></i> Metro</span>
+              <span><i class="lg-dot" style="background:#F45CA5"></i> Interchange</span>
+              <span><i class="lg-dash"></i> Walk / Connector</span>
+            </div>
+          </div>
+
+          <aside class="timeline-card" id="journey-timeline" aria-label="Step-by-step journey timeline">
+            <div class="empty-msg">Search a Mumbai route above to view the interactive journey timeline.</div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE COMPARISON & TOOLS WORKSPACE -->
+    <section class="section workspace-section" id="compare-section" aria-labelledby="compare-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker kicker-purple">Live Backend Engine</span>
+            <h2 id="compare-heading">Compare Routes &amp; Commuter Tools</h2>
+            <p class="section-sub">Backed directly by the TOPO <code>/api/v1</code> engine — showing real provenance for every metric.</p>
+          </div>
+          <div class="tool-tabs" role="tablist" aria-label="Commuter tools">
+            <button type="button" class="tool-tab active" role="tab" aria-selected="true" data-tool="compare">Route Matrix</button>
+            <button type="button" class="tool-tab" role="tab" aria-selected="false" data-tool="fares">INR Calculator</button>
+            <button type="button" class="tool-tab" role="tab" aria-selected="false" data-tool="metro">Rail &amp; Metro Status</button>
+            <button type="button" class="tool-tab" role="tab" aria-selected="false" data-tool="providers">Providers &amp; GTFS</button>
+          </div>
+        </div>
+
+        <div class="tool-panel active" id="tool-compare" role="tabpanel">
+          <div class="pref-pills" role="group" aria-label="Route ranking preference">
+            <button type="button" class="pref-pill active" data-pref="balanced">Balanced</button>
+            <button type="button" class="pref-pill" data-pref="fastest">Fastest</button>
+            <button type="button" class="pref-pill" data-pref="cheapest">Cheapest</button>
+            <button type="button" class="pref-pill" data-pref="most_comfortable">Most Comfortable</button>
+            <button type="button" class="pref-pill" data-pref="most_reliable">Most Reliable</button>
+          </div>
+
+          <div id="compare-banners" class="banner-stack" aria-live="polite"></div>
+          <div id="compare-results" class="routes-stack"></div>
+        </div>
+
+        <div class="tool-panel" id="tool-fares" role="tabpanel">
+          <div class="two-col">
+            <div class="soft-card">
+              <h3>Regulated INR Fare Calculator</h3>
+              <p class="muted">MMRTA Auto &amp; Kaali-Peeli (effective Sep 1, 2026) and BEST Non-AC &amp; AC distance slabs.</p>
+              <form id="fare-form" class="stacked-form">
+                <div class="input-group">
+                  <label for="fare-rule">Tariff rule</label>
+                  <select id="fare-rule" required></select>
+                </div>
+                <div class="input-group">
+                  <label for="fare-distance">Distance (km)</label>
+                  <input type="number" id="fare-distance" min="0.1" max="200" step="0.1" value="6.5" required />
+                </div>
+                <div class="search-row">
+                  <div class="input-group">
+                    <label for="fare-origin">Origin zone</label>
+                    <select id="fare-origin"></select>
+                  </div>
+                  <div class="input-group">
+                    <label for="fare-dest">Destination zone</label>
+                    <select id="fare-dest"></select>
+                  </div>
+                </div>
+                <div class="check-row">
+                  <label><input type="checkbox" id="fare-night" /> Night tariff (00:00–05:00, +25%)</label>
+                  <label><input type="checkbox" id="fare-bmc" /> Crosses BMC limit (BEST +₹2)</label>
+                </div>
+                <button type="submit" class="btn btn-purple">Calculate Fare (₹)</button>
+              </form>
+            </div>
+            <div class="soft-card" id="fare-output" aria-live="polite">
+              <div class="empty-msg">Pick a fare rule and distance to view the itemized INR breakdown.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-panel" id="tool-metro" role="tabpanel">
+          <div class="soft-card">
+            <div class="panel-top-row">
+              <div>
+                <h3>Suburban Rail &amp; Mumbai Metro Status Registry</h3>
+                <p class="muted">Phased Metro openings are dynamically verified and audited — never guessed.</p>
+              </div>
+              <button type="button" class="btn btn-blue" id="btn-verify-metro">Run Dynamic Verify</button>
+            </div>
+            <div id="verify-output" class="banner-stack" aria-live="polite"></div>
+            <div id="lines-list" class="lines-grid"></div>
+          </div>
+        </div>
+
+        <div class="tool-panel" id="tool-providers" role="tabpanel">
+          <div class="two-col">
+            <div class="soft-card">
+              <h3>Upload Agency GTFS (.zip)</h3>
+              <p class="muted">Plug in BEST, NMMT, TMT, KDMT, MBMT, VVMT, or UMT feeds to unlock schedule routing.</p>
+              <form id="gtfs-form" class="stacked-form">
+                <div class="input-group">
+                  <label for="gtfs-agency">Agency</label>
+                  <select id="gtfs-agency">
+                    <option value="BEST">BEST</option>
+                    <option value="NMMT">NMMT</option>
+                    <option value="TMT">TMT</option>
+                    <option value="KDMT">KDMT</option>
+                    <option value="MBMT">MBMT</option>
+                    <option value="VVMT">VVMT</option>
+                    <option value="UMT">UMT</option>
+                    <option value="WR">WR</option>
+                    <option value="CR">CR</option>
+                    <option value="HR">HR</option>
+                    <option value="TH">TH</option>
+                    <option value="MMMOCL">MMMOCL</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label for="gtfs-file">GTFS Zip Archive</label>
+                  <input type="file" id="gtfs-file" accept=".zip" required />
+                </div>
+                <button type="submit" class="btn btn-green">Validate &amp; Import</button>
+              </form>
+              <div id="gtfs-result" class="banner-stack" aria-live="polite"></div>
+            </div>
+
+            <div class="soft-card">
+              <h3>Import Rail Stations (.csv)</h3>
+              <p class="muted">Required headers: <code>external_stop_id,name,lat,lon</code>.</p>
+              <form id="rail-csv-form" class="stacked-form">
+                <div class="input-group">
+                  <label for="rail-agency">Corridor</label>
+                  <select id="rail-agency">
+                    <option value="WR">WR — Western Line</option>
+                    <option value="CR">CR — Central Main</option>
+                    <option value="HR">HR — Harbour Line</option>
+                    <option value="TH">TH — Trans-Harbour</option>
+                    <option value="MMMOCL">MMMOCL — Metro</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label for="rail-csv-file">Stations CSV</label>
+                  <input type="file" id="rail-csv-file" accept=".csv" required />
+                </div>
+                <button type="submit" class="btn btn-navy">Import Stations</button>
+              </form>
+              <div id="rail-csv-result" class="banner-stack" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="soft-card mt-md">
+            <h3>Pluggable MMR Provider Registry</h3>
+            <div id="providers-table" class="table-wrap"></div>
+          </div>
+
+          <div class="soft-card mt-md">
+            <h3>External Data Integrations &amp; Coverage Audit</h3>
+            <p class="muted">All API keys are loaded strictly from environment variables (<code>.env</code>). Estimates and static feeds are never labelled real-time.</p>
+            <div id="integrations-table" class="table-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POPULAR MUMBAI ROUTES -->
+    <section class="section" id="explore" aria-labelledby="popular-heading">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="section-kicker kicker-pink">Quick Start</span>
+          <h2 id="popular-heading">Popular Mumbai routes</h2>
+          <p class="section-sub">Tap any corridor to inspect live regulated fares, permit rules, and feed status.</p>
+        </div>
+        <div class="popular-routes-grid" id="popular-routes-grid"></div>
+      </div>
+    </section>
+
+    <!-- CHEAPEST WAYS TO TRAVEL -->
+    <section class="section" aria-labelledby="cheapest-heading">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="section-kicker kicker-green">Verified INR Rules</span>
+          <h2 id="cheapest-heading">Cheapest ways to travel</h2>
+          <p class="section-sub">Grounded strictly in notified MMRTA &amp; BEST tariffs. Unconnected rail &amp; metro matrices are flagged transparently.</p>
+        </div>
+        <div class="budget-grid">
+          <article class="soft-card tint-green">
+            <span class="badge badge-navy">₹0</span>
+            <h3>Walking Connectors</h3>
+            <p>Best for short station-to-office hops and skywalk transfers under 2 km. Zero fare, zero waiting time.</p>
+          </article>
+          <article class="soft-card tint-blue">
+            <span class="badge badge-navy">From ₹10</span>
+            <h3>BEST Non-AC Bus</h3>
+            <p>Verified distance slab up to 5 km is ₹10, scaling to ₹60 at 50 km (+₹5 per extra 5 km, +₹2 beyond BMC limits).</p>
+          </article>
+          <article class="soft-card tint-purple">
+            <span class="badge badge-navy">From ₹12</span>
+            <h3>BEST AC Bus</h3>
+            <p>Air-conditioned city ride starting at ₹12 up to 5 km, scaling to ₹65 at 50 km for cooler summer &amp; monsoon commutes.</p>
+          </article>
+          <article class="soft-card tint-pink">
+            <span class="badge badge-navy">From ₹27</span>
+            <h3>Metered Auto-Rickshaw</h3>
+            <p>MMRTA base fare ₹27 (first 1.5 km) + ₹18.22/km in the suburbs, Navi Mumbai, Thane, Mira-Bhayandar &amp; Vasai-Virar.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FASTEST COMMUTE OPTIONS -->
+    <section class="section" aria-labelledby="fastest-heading">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="section-kicker kicker-blue">Speed Context</span>
+          <h2 id="fastest-heading">Fastest commute options</h2>
+          <p class="section-sub">Exact travel times require live traffic APIs and imported timetables — here is how Mumbai’s corridors actually complement each other.</p>
+        </div>
+        <div class="editorial-split">
+          <article class="photo-feature-card">
+            <img loading="lazy" src="/static/images/mumbai-metro.jpg" alt="Elevated Mumbai Metro train moving above tropical trees under a bright sky with subtle colorful route doodles" />
+            <div class="photo-card-body">
+              <span class="badge badge-blue">Grade-Separated</span>
+              <h3>Suburban Rail &amp; Mumbai Metro</h3>
+              <p>On north-south and east-west spines (Andheri–Ghatkopar, Dahisar–Gundavali, Cuffe Parade–BKC–Aarey, WR/CR Fast), fixed tracks bypass WEH/EEH road gridlock.</p>
+            </div>
+          </article>
+          <article class="photo-feature-card">
+            <img loading="lazy" src="/static/images/mumbai-street.jpg" alt="Vibrant sunlit Mumbai street with iconic black-and-yellow taxi ambiance, trees, heritage arches, and playful corner doodle accents" />
+            <div class="photo-card-body">
+              <span class="badge badge-pink">Door-to-Door</span>
+              <h3>Auto, Kaali-Peeli &amp; App Cabs</h3>
+              <p>Ideal for off-peak trips, luggage, late-night travel, and first/last-mile connectors. Inside South &amp; Central Mumbai, Kaali-Peeli taxis take over where autos are restricted.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSPORTATION MODE ILLUSTRATIONS -->
+    <section class="section" aria-labelledby="modes-heading">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="section-kicker kicker-pink">Meet The Modes</span>
+          <h2 id="modes-heading">Built for every way Mumbai moves</h2>
+          <p class="section-sub">Playful identity, serious transit engineering — from local trains to last-mile autos.</p>
+        </div>
+
+        <div class="illustration-banner" id="commuter-banner-slot">
+          <img loading="lazy" src="/static/images/mumbai-commuters.jpg" alt="Playful hand-drawn Mumbai commuter characters alongside a stylized local train, elevated metro pod, double-decker city bus, and auto-rickshaw with colorful urban doodles" />
+        </div>
+
+        <div class="modes-showcase-grid">
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <rect x="10" y="12" width="44" height="36" rx="10" fill="#80C9ED" stroke="#17213B" stroke-width="2.5"/>
+              <rect x="16" y="20" width="32" height="14" rx="4" fill="#F7F5F0" stroke="#17213B" stroke-width="2"/>
+              <circle cx="21" cy="41" r="3" fill="#F45CA5" stroke="#17213B" stroke-width="1.8"/>
+              <circle cx="43" cy="41" r="3" fill="#F45CA5" stroke="#17213B" stroke-width="1.8"/>
+              <path d="M18 52L14 57M46 52L50 57" stroke="#17213B" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <h4>Local Trains</h4>
+            <p>WR · CR · Harbour · Trans-Harbour</p>
+          </div>
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <path d="M14 42L20 18C21 14 25 12 32 12C39 12 43 14 44 18L50 42C50 46 47 49 43 49H21C17 49 14 46 14 42Z" fill="#9565E8" stroke="#17213B" stroke-width="2.5"/>
+              <rect x="20" y="20" width="24" height="13" rx="4" fill="#F7F5F0" stroke="#17213B" stroke-width="2"/>
+              <path d="M12 55H52" stroke="#17213B" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>
+            <h4>Mumbai Metro</h4>
+            <p>Dynamic operational line verifier</p>
+          </div>
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <rect x="8" y="16" width="48" height="30" rx="8" fill="#F45CA5" stroke="#17213B" stroke-width="2.5"/>
+              <rect x="14" y="22" width="14" height="11" rx="2.5" fill="#F7F5F0" stroke="#17213B" stroke-width="2"/>
+              <rect x="32" y="22" width="18" height="11" rx="2.5" fill="#F7F5F0" stroke="#17213B" stroke-width="2"/>
+              <circle cx="20" cy="48" r="5" fill="#17213B"/>
+              <circle cx="44" cy="48" r="5" fill="#17213B"/>
+            </svg>
+            <h4>BEST &amp; MMR Buses</h4>
+            <p>BEST · NMMT · TMT · KDMT · MBMT · VVMT</p>
+          </div>
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <path d="M12 36V24C12 18 18 15 28 15H38L49 28V42H12V36Z" fill="#83C98A" stroke="#17213B" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M12 31H49V42H12V31Z" fill="#17213B"/>
+              <rect x="20" y="20" width="14" height="8" rx="2" fill="#F7F5F0" stroke="#17213B" stroke-width="1.8"/>
+              <circle cx="20" cy="45" r="5.5" fill="#F7F5F0" stroke="#17213B" stroke-width="2.5"/>
+              <circle cx="42" cy="45" r="5.5" fill="#F7F5F0" stroke="#17213B" stroke-width="2.5"/>
+            </svg>
+            <h4>Auto-Rickshaw</h4>
+            <p>MMRTA meter · Suburbs &amp; MMR</p>
+          </div>
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <path d="M10 38L16 26C18 22 22 20 27 20H37C42 20 46 22 48 26L54 38V44H10V38Z" fill="#17213B" stroke="#17213B" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M19 26H45L48 32H16L19 26Z" fill="#80C9ED"/>
+              <rect x="10" y="34" width="44" height="7" fill="#F4C430"/>
+              <circle cx="20" cy="46" r="5" fill="#F7F5F0" stroke="#17213B" stroke-width="2.4"/>
+              <circle cx="44" cy="46" r="5" fill="#F7F5F0" stroke="#17213B" stroke-width="2.4"/>
+            </svg>
+            <h4>Kaali-Peeli Taxi</h4>
+            <p>Non-AC &amp; AC · Island City OK</p>
+          </div>
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <rect x="18" y="8" width="28" height="48" rx="7" fill="#F7F5F0" stroke="#17213B" stroke-width="2.5"/>
+              <rect x="22" y="15" width="20" height="28" rx="3" fill="#80C9ED" stroke="#17213B" stroke-width="1.8"/>
+              <circle cx="32" cy="27" r="5" fill="#F45CA5" stroke="#17213B" stroke-width="1.8"/>
+              <circle cx="32" cy="49" r="2.2" fill="#17213B"/>
+            </svg>
+            <h4>App Cabs</h4>
+            <p>Ola &amp; Uber (Partner API ready)</p>
+          </div>
+          <div class="mode-tile">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" aria-hidden="true">
+              <circle cx="32" cy="14" r="6" fill="#F45CA5" stroke="#17213B" stroke-width="2.4"/>
+              <path d="M32 22V38L23 52M32 38L41 52M22 30L32 25L43 32" stroke="#17213B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h4>Walking</h4>
+            <p>Skywalks &amp; last-mile hops</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TOPO WORKS -->
+    <section class="section" aria-labelledby="how-heading">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="section-kicker kicker-purple">Simple &amp; Transparent</span>
+          <h2 id="how-heading">How TOPO works</h2>
+        </div>
+        <div class="steps-grid">
+          <article class="soft-card step-card">
+            <div class="step-num bg-pink">1</div>
+            <h3>Pick your Mumbai O–D</h3>
+            <p>Choose from iconic stations like CSMT, Dadar, Bandra, Andheri, Thane, Vashi, Kharghar, or Panvel — plus date and departure time.</p>
+          </article>
+          <article class="soft-card step-card">
+            <div class="step-num bg-blue">2</div>
+            <h3>Apply real Mumbai rules</h3>
+            <p>TOPO automatically checks Bandra–Sion auto-rickshaw limits, 00:00–05:00 night meter surcharges, and cross-BMC BEST bus charges.</p>
+          </article>
+          <article class="soft-card step-card">
+            <div class="step-num bg-green">3</div>
+            <h3>Compare with zero guesswork</h3>
+            <p>Verified INR tariffs appear immediately; unconnected schedules and cab quotes stay clearly labeled as <em>Feed / API Required</em>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- MUMBAI COMMUTER TIPS -->
+    <section class="section" aria-labelledby="tips-heading">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="section-kicker kicker-green">Local Know-How</span>
+          <h2 id="tips-heading">Mumbai commuter tips</h2>
+        </div>
+        <div class="tips-grid">
+          <article class="tip-card">
+            <span class="tip-tag tag-pink">Permit Rule</span>
+            <h3>Know the Bandra–Sion auto line</h3>
+            <p>Auto-rickshaws cannot legally enter South or Central Mumbai south of Bandra/Mahim and Sion. Plan a Kaali-Peeli, BEST bus, rail, or Metro Line 3 leg inside Island City.</p>
+          </article>
+          <article class="tip-card">
+            <span class="tip-tag tag-blue">Night Tariff</span>
+            <h3>+25% meter surcharge after midnight</h3>
+            <p>Between 12:00 AM and 5:00 AM IST, MMRTA-regulated auto-rickshaws and Kaali-Peeli taxis charge an extra 25% on top of the standard meter reading.</p>
+          </article>
+          <article class="tip-card">
+            <span class="tip-tag tag-purple">Interchanges</span>
+            <h3>Use smart hub swaps</h3>
+            <p>Key multi-modal connectors include Dadar (WR↔CR), Ghatkopar (CR↔Line 1), Andheri (WR↔Line 1), DN Nagar (Line 1↔2A), Gundavali (Line 1↔7), and Thane (CR↔Trans-Harbour).</p>
+          </article>
+          <article class="tip-card">
+            <span class="tip-tag tag-green">Ticketing</span>
+            <h3>Go digital for faster gates</h3>
+            <p>Use the Mumbai 1 NCMC card or official WhatsApp/mobile QR tickets across supported Metro corridors and digital ticketing for BEST buses to skip queue wait times.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONALIZED MUMBAI COMMUTER DASHBOARD & MONTHLY CALCULATOR -->
+    <section class="section dashboard-section" id="dashboard-section" aria-labelledby="dashboard-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker kicker-green">Commuter Dashboard</span>
+            <h2 id="dashboard-heading">Shortcuts, Monthly Budget &amp; Saved Places</h2>
+            <p class="section-sub">Monthly calculator, commute shortcuts, route sharing, and issue reporting work without registering. Sign in anytime to save Home, Office, College &amp; favourite stations.</p>
+          </div>
+        </div>
+
+        <div class="shortcuts-strip" id="commute-shortcuts" aria-label="Popular Mumbai commute shortcuts"></div>
+
+        <div class="soft-card mt-md">
+          <div class="panel-top-row">
+            <div>
+              <h3>Monthly Commute Expenditure Calculator (INR)</h3>
+              <p class="muted">Enter typical weekly journeys across local trains, metro, buses, autos, and cabs. Rail/Metro/Cab entries take your actual ticket fare so zero prices are fabricated.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label for="monthly-work-days" style="font-size:0.78rem;font-weight:700;">Days/wk</label>
+              <input id="monthly-work-days" type="number" min="1" max="7" value="5" style="width:68px;" />
+            </div>
+          </div>
+          <form id="monthly-form" class="stacked-form">
+            <div id="monthly-rows" class="monthly-rows"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-blue btn-sm" id="btn-add-monthly-row">+ Add Journey</button>
+              <button type="submit" class="btn btn-pink btn-sm">Calculate Monthly Cost</button>
+            </div>
+          </form>
+          <div id="monthly-output" style="margin-top:14px;" aria-live="polite"></div>
+        </div>
+
+        <div class="soft-card mt-md" id="personal-workspace">
+          <div class="empty-msg">Loading commuter workspace…</div>
+        </div>
+
+        <div class="soft-card mt-md">
+          <h3>Report Incorrect Station, Fare, or Route Info</h3>
+          <p class="muted">Help keep Mumbai transit data accurate. Works anonymously or while signed in.</p>
+          <form id="report-form" class="report-grid">
+            <select id="rep-type" aria-label="Report type">
+              <option value="incorrect_station">Incorrect Station / Alias</option>
+              <option value="incorrect_fare">Incorrect Fare</option>
+              <option value="incorrect_route">Incorrect Route / Interchange</option>
+              <option value="metro_status">Metro Operational Status</option>
+              <option value="other">Other</option>
+            </select>
+            <input id="rep-target" type="text" placeholder="Station, line or route (e.g. Metro Line 2B)" required />
+            <input id="rep-desc" type="text" placeholder="What should be corrected?" required minlength="8" />
+            <button type="submit" class="btn btn-navy btn-sm">Submit Report</button>
+          </form>
+          <div id="report-feedback" class="banner-stack" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section about-section" id="about" aria-labelledby="about-heading">
+      <div class="container">
+        <div class="about-card">
+          <div>
+            <span class="section-kicker kicker-blue">About TOPO</span>
+            <h2 id="about-heading">Built exclusively for the Mumbai Metropolitan Region.</h2>
+            <p>
+              Global transit planners treat Mumbai like a generic grid. TOPO is architected from the ground up around MMR zones, suburban corridors, municipal bus undertakings, dynamic Metro phasing, and MMRTA regulatory rules — with a strict non-fabrication guarantee.
+            </p>
+            <div class="about-actions">
+              <a href="#compare-section" class="btn btn-pink">Compare a Route</a>
+              <a href="/docs" target="_blank" rel="noopener" class="btn btn-outline-light">Explore OpenAPI Docs ↗</a>
+            </div>
+          </div>
+          <div class="about-stats" id="about-stats">
+            <div class="about-stat"><strong id="stat-zones">12</strong><span>MMR Zones</span></div>
+            <div class="about-stat"><strong id="stat-agencies">17</strong><span>Transit Agencies</span></div>
+            <div class="about-stat"><strong id="stat-lines">14</strong><span>Corridors Tracked</span></div>
+            <div class="about-stat"><strong id="stat-fares">5</strong><span>Verified INR Rules</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>TOPO</strong>
+        <p class="muted">Playful design. Honest transit data. All fares in INR (₹).</p>
+      </div>
+      <div class="footer-links">
+        <a href="#explore">Explore</a>
+        <a href="#compare-section">Compare Routes</a>
+        <a href="#about">About</a>
+        <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ACCESSIBLE LOGIN / REGISTER MODAL -->
+  <div class="modal-backdrop" id="login-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <div class="modal-head">
+        <h2 id="login-title">Your TOPO Account</h2>
+        <button type="button" class="modal-close" id="btn-close-login" aria-label="Close login dialog">×</button>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="auth-tab-login">Sign In</button>
+        <button type="button" class="auth-tab" id="auth-tab-register">Create Account</button>
+      </div>
+      <p class="muted" style="font-size:0.82rem;">Optional — route search works without registering. Passwords are hashed securely with bcrypt.</p>
+      <form id="login-form" class="stacked-form">
+        <div class="input-group" id="auth-name-group" hidden>
+          <label for="register-name">Display name</label>
+          <input id="register-name" type="text" placeholder="e.g. Aarav" />
+        </div>
+        <div class="input-group">
+          <label for="login-email">Email address</label>
+          <input id="login-email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="input-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Min 8 characters" required />
+        </div>
+        <button type="submit" class="btn btn-navy" id="auth-submit-btn">Sign In</button>
+      </form>
+      <div id="login-feedback" class="banner-stack" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/static/utils.js"></script>
+  <script src="/static/map.js"></script>
+  <script src="/static/dashboard.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
